@@ -1,3 +1,4 @@
+
 package cz.remeslnikzarohem.app.network
 
 import cz.remeslnikzarohem.app.BuildConfig
@@ -12,8 +13,22 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 import java.util.concurrent.TimeUnit
 
-data class CategoryDto(val id: Int, val name: String, val slug: String)
-data class TownDto(val id: Int, val name: String, val slug: String)
+// ============================================================
+// ZÁKLADNÍ DATOVÉ MODELY
+// ============================================================
+
+data class CategoryDto(
+    val id: Int,
+    val name: String,
+    val slug: String
+)
+
+data class TownDto(
+    val id: Int,
+    val name: String,
+    val slug: String
+)
+
 data class MeDto(
     val id: Int,
     val market: String? = "cz",
@@ -21,6 +36,10 @@ data class MeDto(
     val email: String,
     val role: String
 )
+
+// ============================================================
+// ÚVODNÍ DATA PORTÁLU
+// ============================================================
 
 data class BootstrapResponse(
     val market: String = "cz",
@@ -31,6 +50,10 @@ data class BootstrapResponse(
     val towns: List<TownDto> = emptyList(),
     val me: MeDto? = null
 )
+
+// ============================================================
+// INFORMACE O VERZI A AKTUALIZACI APLIKACE
+// ============================================================
 
 data class AppVersionResponse(
     val version: String = "1.1.0",
@@ -47,6 +70,10 @@ data class AppVersionResponse(
     val approved_reviews: Int = 0,
     val timestamp: String = ""
 )
+
+// ============================================================
+// POPTÁVKY
+// ============================================================
 
 data class RequestItemDto(
     val id: Int,
@@ -65,8 +92,20 @@ data class RequestItemDto(
     val customer_contact: CustomerContactDto? = null
 )
 
-data class CustomerContactDto(val name: String, val email: String, val phone: String)
-data class RequestsListResponse(val requests: List<RequestItemDto> = emptyList(), val market: String = "cz")
+data class CustomerContactDto(
+    val name: String,
+    val email: String,
+    val phone: String
+)
+
+data class RequestsListResponse(
+    val requests: List<RequestItemDto> = emptyList(),
+    val market: String = "cz"
+)
+
+// ============================================================
+// ŘEMESLNÍCI
+// ============================================================
 
 data class TradespersonDto(
     val id: Int,
@@ -83,10 +122,29 @@ data class TradespersonDto(
     val towns: List<String> = emptyList()
 )
 
-data class TradespeopleListResponse(val tradespeople: List<TradespersonDto> = emptyList(), val market: String = "cz")
+data class TradespeopleListResponse(
+    val tradespeople: List<TradespersonDto> = emptyList(),
+    val market: String = "cz"
+)
 
-data class LoginRequest(val email: String, val password: String)
-data class LoginResponse(val ok: Boolean, val token: String? = null, val error: String? = null)
+// ============================================================
+// PŘIHLÁŠENÍ
+// ============================================================
+
+data class LoginRequest(
+    val email: String,
+    val password: String
+)
+
+data class LoginResponse(
+    val ok: Boolean,
+    val token: String? = null,
+    val error: String? = null
+)
+
+// ============================================================
+// VYTVOŘENÍ POPTÁVKY
+// ============================================================
 
 data class CreateRequestPayload(
     val market: String = "cz",
@@ -100,20 +158,54 @@ data class CreateRequestPayload(
     val customer_phone: String
 )
 
-data class OfferPayload(val message: String, val price: Double, val timeline: String)
-data class GenericActionResponse(val ok: Boolean, val message: String? = null, val error: String? = null)
+// ============================================================
+// REAKCE ŘEMESLNÍKA
+// ============================================================
+
+data class OfferPayload(
+    val message: String,
+    val price: Double,
+    val timeline: String
+)
+
+// ============================================================
+// OBECNÁ ODPOVĚĎ SERVERU
+// ============================================================
+
+data class GenericActionResponse(
+    val ok: Boolean,
+    val message: String? = null,
+    val error: String? = null
+)
+
+// ============================================================
+// API ROZHRANÍ
+// ============================================================
 
 interface PortalApi {
+
+    // --------------------------------------------------------
+    // Úvodní data portálu
+    // --------------------------------------------------------
+
     @GET("api/bootstrap")
     suspend fun getBootstrap(
         @Header("Authorization") auth: String? = null,
         @Query("market") market: String? = null
     ): BootstrapResponse
 
+    // --------------------------------------------------------
+    // Informace o verzi aplikace
+    // --------------------------------------------------------
+
     @GET("api/app-version")
     suspend fun getAppVersion(
         @Query("market") market: String? = null
     ): AppVersionResponse
+
+    // --------------------------------------------------------
+    // Seznam poptávek
+    // --------------------------------------------------------
 
     @GET("api/requests")
     suspend fun getRequests(
@@ -123,17 +215,29 @@ interface PortalApi {
         @Query("q") query: String? = null
     ): RequestsListResponse
 
+    // --------------------------------------------------------
+    // Detail poptávky
+    // --------------------------------------------------------
+
     @GET("api/requests/{id}")
     suspend fun getRequestDetail(
         @Path("id") id: Int,
         @Header("Authorization") auth: String? = null
     ): RequestItemDto
 
+    // --------------------------------------------------------
+    // Vytvoření nové poptávky
+    // --------------------------------------------------------
+
     @POST("api/requests")
     suspend fun createRequest(
         @Body payload: CreateRequestPayload,
         @Query("market") market: String? = null
     ): GenericActionResponse
+
+    // --------------------------------------------------------
+    // Odeslání reakce řemeslníka
+    // --------------------------------------------------------
 
     @POST("api/requests/{id}/offers")
     suspend fun sendOffer(
@@ -142,26 +246,113 @@ interface PortalApi {
         @Body payload: OfferPayload
     ): GenericActionResponse
 
+    // --------------------------------------------------------
+    // Seznam řemeslníků
+    // --------------------------------------------------------
+
     @GET("api/tradespeople")
     suspend fun getTradespeople(
         @Query("market") market: String? = null
     ): TradespeopleListResponse
 
+    // --------------------------------------------------------
+    // Přihlášení řemeslníka
+    // --------------------------------------------------------
+
     @POST("api/auth/login")
-    suspend fun login(@Body payload: LoginRequest): LoginResponse
+    suspend fun login(
+        @Body payload: LoginRequest
+    ): LoginResponse
+
+    // ========================================================
+    // VYTVOŘENÍ API KLIENTA
+    // ========================================================
 
     companion object {
-        fun create(baseUrl: String = BuildConfig.PORTAL_URL): PortalApi {
-            val client = OkHttpClient.Builder()
-                .connectTimeout(12, TimeUnit.SECONDS)
-                .readTimeout(20, TimeUnit.SECONDS)
+
+        private val httpClient: OkHttpClient by lazy {
+
+            OkHttpClient.Builder()
+
+                .connectTimeout(
+                    15,
+                    TimeUnit.SECONDS
+                )
+
+                .readTimeout(
+                    30,
+                    TimeUnit.SECONDS
+                )
+
+                .writeTimeout(
+                    30,
+                    TimeUnit.SECONDS
+                )
+
+                .callTimeout(
+                    45,
+                    TimeUnit.SECONDS
+                )
+
+                .retryOnConnectionFailure(true)
+
                 .build()
+        }
+
+        /**
+         * Vytvoří připojení k portálu.
+         *
+         * Výchozí adresa je PORTAL_URL z BuildConfig.
+         */
+
+        fun create(
+            baseUrl: String = BuildConfig.PORTAL_URL
+        ): PortalApi {
+
+            val normalizedUrl = baseUrl.trim().let {
+
+                require(it.isNotBlank()) {
+                    "Adresa portálu PORTAL_URL není nastavena."
+                }
+
+                require(
+                    it.startsWith("https://", ignoreCase = true)
+                ) {
+                    "Portál musí používat zabezpečené HTTPS připojení."
+                }
+
+                it.trimEnd('/') + "/"
+            }
+
             return Retrofit.Builder()
-                .baseUrl(baseUrl.trimEnd('/') + "/")
-                .client(client)
-                .addConverterFactory(GsonConverterFactory.create())
+
+                .baseUrl(normalizedUrl)
+
+                .client(httpClient)
+
+                .addConverterFactory(
+                    GsonConverterFactory.create()
+                )
+
                 .build()
+
                 .create(PortalApi::class.java)
+        }
+
+        /**
+         * Samostatné vytvoření klienta pro český portál.
+         */
+
+        fun createCzech(): PortalApi {
+            return create(BuildConfig.PORTAL_URL)
+        }
+
+        /**
+         * Samostatné vytvoření klienta pro slovenský portál.
+         */
+
+        fun createSlovak(): PortalApi {
+            return create(BuildConfig.SK_PORTAL_URL)
         }
     }
 }
